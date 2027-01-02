@@ -79,7 +79,7 @@ func main() {
 		},
 		IssuerKeyResolver:  resolve,
 		Policy:             statuslist.Policy{}, // zero value = fail-closed
-		CredentialValidity: 90 * 24 * time.Hour, // remaining validity of the credential being checked
+		CredentialValidity: 90 * 24 * time.Hour, // the whole time the credential is valid for: its end minus its start
 	})
 	// err != nil under a fail-closed policy when the status can't be established.
 	// status is one of the values below; prov records how the verdict was reached.
@@ -142,9 +142,10 @@ type Policy struct {
 
 ## Short-lived exemption
 
-ARF Topic 7 VCR_01 exempts credentials with a validity of **24 hours or less**
-from revocation checking (the 24 h originates from ETSI EN 319 411-1). Pass the
-credential's remaining validity in `CheckInput.CredentialValidity`; when
+ARF Topic 7 VCR_01 exempts short-lived credentials from revocation checking (the 24 h originates from ETSI EN 319 411-1),
+and this library skips the check for a validity of **less than 24 hours**. Pass the **whole** validity the credential was
+made for, its end minus its start, in `CheckInput.CredentialValidity` — never the time it has left, or a long-lived
+credential would go unchecked on its last day. When
 `0 < CredentialValidity < 24h`, `Check` returns `StatusSkippedShortLived`
 **before any fetch**, recorded as `Outcome: skipped-short-lived`. A zero
 `CredentialValidity` means "unknown" and never skips.
